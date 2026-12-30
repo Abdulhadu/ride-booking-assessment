@@ -1,0 +1,30 @@
+# Installed and built inside the image
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.vite
+
+# Secrets and local settings
+**/.env
+**/.env.*
+**/.local
+**/*.pem
+**/*.key
+
+# Not needed to run or test the app
+.git
+.gitattributes
+.gitignore
+.dockerignore
+.idea
+.vscode
+Dockerfile
+docker-compose.yml
+docs
+*.md
+*.zip
+**/coverage
+**/.eslintcache
+**/*.log
+**/.DS_Store
+**/Thumbs.db

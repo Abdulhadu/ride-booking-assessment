@@ -1,0 +1,477 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ride booking API",
+    "version": "1.0.0",
+    "description": "You are already signed in as **user 1**. Open a request below, choose an example and press **Execute**.\n\nTo see what happens without a token, press **Authorize**, then **Logout**, and send any request again. Reload the page to sign back in.\n\n| Sample data | |\n|---|---|\n| Ride 1 | 1 seat left |\n| Ride 2 | Full |\n| Ride 3 | 3 seats left |\n| Bookings 1 to 10001 | Belong to user 1 (you) |\n| Booking 10002 | Belongs to user 2 |\n\nBookings you make here are saved, so rides 1 and 3 will fill up. See the README for the command that resets the sample data."
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Bookings"
+    }
+  ],
+  "paths": {
+    "/rides/{rideId}/book": {
+      "post": {
+        "tags": ["Bookings"],
+        "summary": "Book one seat on a ride",
+        "operationId": "bookSeat",
+        "parameters": [
+          {
+            "name": "rideId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "examples": {
+              "threeSeats": {
+                "summary": "Ride 3: has 3 seats",
+                "value": 3
+              },
+              "lastSeat": {
+                "summary": "Ride 1: has 1 seat, so a second booking gets 409",
+                "value": 1
+              },
+              "full": {
+                "summary": "Ride 2: full, gets 409",
+                "value": 2
+              },
+              "missing": {
+                "summary": "A ride that does not exist, gets 404",
+                "value": 999999
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["pickupAddress"],
+                "properties": {
+                  "pickupAddress": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              },
+              "examples": {
+                "valid": {
+                  "summary": "A valid address",
+                  "value": {
+                    "pickupAddress": "Marina Gate 1"
+                  }
+                },
+                "blank": {
+                  "summary": "A blank address, gets 400",
+                  "value": {
+                    "pickupAddress": "   "
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The seat is booked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The ride ID or address is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Invalid pickupAddress: Too small: expected string to have >=1 characters"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The ride does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Ride not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No seats left",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Ride is full"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{id}": {
+      "get": {
+        "tags": ["Bookings"],
+        "summary": "Get one of your bookings",
+        "operationId": "getBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "examples": {
+              "mine": {
+                "summary": "Booking 1: yours",
+                "value": 1
+              },
+              "someoneElses": {
+                "summary": "Booking 10002: belongs to user 2, gets 404",
+                "value": 10002
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your booking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Booking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The booking ID is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Invalid id: must be a positive whole number"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The booking does not exist, or it belongs to someone else",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Not found"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings": {
+      "get": {
+        "tags": ["Bookings"],
+        "summary": "List your bookings, 50 at a time, newest first",
+        "operationId": "listBookings",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Text inside the pickup address. Upper and lower case are the same.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "examples": {
+              "everything": {
+                "summary": "No search",
+                "value": ""
+              },
+              "marina": {
+                "summary": "marina",
+                "value": "marina"
+              },
+              "ampersand": {
+                "summary": "marina & co: finds one booking",
+                "value": "marina & co"
+              },
+              "nothing": {
+                "summary": "Text that does not exist",
+                "value": "xyzxyz"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Only `created_at` is supported. Anything else gets 400.",
+            "schema": {
+              "type": "string",
+              "default": "created_at"
+            },
+            "examples": {
+              "supported": {
+                "summary": "created_at",
+                "value": "created_at"
+              },
+              "injection": {
+                "summary": "An SQL injection attempt, gets 400",
+                "value": "(SELECT 1 FROM pg_sleep(2))"
+              }
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Leave empty for the first page. For the next page, use `nextCursor` from the last answer.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of your bookings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A search option is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Invalid cursor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, wrong or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Booking": {
+        "type": "object",
+        "required": [
+          "id",
+          "ride_id",
+          "user_id",
+          "driver_id",
+          "pickup_address",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "ride_id": {
+            "type": "integer",
+            "example": 3
+          },
+          "user_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "driver_id": {
+            "type": "integer",
+            "example": 3
+          },
+          "pickup_address": {
+            "type": "string",
+            "example": "Marina Gate 1"
+          },
+          "status": {
+            "type": "string",
+            "example": "confirmed"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ListedBooking": {
+        "type": "object",
+        "required": [
+          "id",
+          "ride_id",
+          "user_id",
+          "driver_id",
+          "pickup_address",
+          "status",
+          "created_at",
+          "driver"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "ride_id": {
+            "type": "integer",
+            "example": 3
+          },
+          "user_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "driver_id": {
+            "type": "integer",
+            "example": 3
+          },
+          "pickup_address": {
+            "type": "string",
+            "example": "Marina Gate 1"
+          },
+          "status": {
+            "type": "string",
+            "example": "confirmed"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "driver": {
+            "type": ["object", "null"],
+            "required": ["name", "phone"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "example": "Driver 3"
+              },
+              "phone": {
+                "type": "string",
+                "example": "+923000000003"
+              }
+            }
+          }
+        }
+      },
+      "BookingPage": {
+        "type": "object",
+        "required": ["bookings", "nextCursor"],
+        "properties": {
+          "bookings": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/ListedBooking"
+            }
+          },
+          "nextCursor": {
+            "type": ["integer", "null"],
+            "example": 50
+          }
+        }
+      }
+    }
+  }
+}

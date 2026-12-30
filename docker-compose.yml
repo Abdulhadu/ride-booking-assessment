@@ -1,0 +1,61 @@
+x-app: &app
+  build: .
+  init: true
+  volumes:
+    - app-secrets:/app/server/.local
+
+x-app-environment: &app-environment
+  DATABASE_URL: postgres://postgres:postgres@postgres:5432/ride_booking
+  JWT_SECRET_FILE: .local/jwt-secret
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ride_booking
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d ride_booking"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  setup:
+    <<: *app
+    environment: *app-environment
+    command: npm run db:setup
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  server:
+    <<: *app
+    environment: *app-environment
+    command: npm start -w server
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+  web:
+    <<: *app
+    environment:
+      <<: *app-environment
+      API_URL: http://server:3000
+    command: >-
+      sh -c 'VITE_DEV_TOKEN=$$(npm run --silent token 1)
+      exec npm run dev -w web -- --host 0.0.0.0'
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - server
+
+volumes:
+  app-secrets:
+  postgres-data:

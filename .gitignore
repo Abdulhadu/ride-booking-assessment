@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Test and tool output
+coverage/
+.eslintcache
+.vite/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+.local/
+*.pem
+*.key
+
+# Logs
+*.log
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Packaged copies
+*.zip
